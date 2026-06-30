@@ -145,6 +145,20 @@ app.post('/api/upload-multiple', upload.array('files', 10), async (req, res) => 
   }
 });
 
+app.post("/api/upload-single", upload.single("files"), async (req, res) => {
+  const folder = req.body.folder || "posts";
+  try {
+    console.log(req.file)
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+    const results = await uploadBuffer(req.file, folder);
+    res.json({ file: results });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+})
 
 app.post("/api/fetch-comments", async (req, res) => {
   const { postId } = req.body;
