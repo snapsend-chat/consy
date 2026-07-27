@@ -348,6 +348,26 @@ async function fetchHomeFeeds() {
   return posts;
 }
 
+async function fetchUserPosts(userId) {
+  if (!userId) {
+    return { code: 400, message: "userId is required" };
+  }
+
+  const postsObj = await db.ref(postsRef).once("value");
+  if (!postsObj.exists()) return { code: 200, posts: [] };
+
+  const author = await getUserDataById(userId);
+  const posts = Object.values(postsObj.val() || {})
+    .filter((post) => post && post.authorId === userId)
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .map((post) => ({
+      ...post,
+      user: author
+    }));
+
+  return { code: 200, posts };
+}
+
 app.post('/api/upload-multiple', upload.array('files', 10), async (req, res) => {
   const folder = req.body.folder || "posts";
   try {
@@ -479,6 +499,17 @@ app.get("/api/home-feeds", async (req, res) => {
   } catch (err) {
     console.log("Error occurred: ", err);
     res.status(500).json({ code: 500, message: err })
+  }
+})
+
+app.get("/api/user-posts", async (req, res) => {
+  const { userId } = req.query;
+  try {
+    const response = await fetchUserPosts(userId);
+    res.status(response.code).json(response);
+  } catch (err) {
+    console.log("Error occurred: ", err);
+    res.status(500).json({ code: 500, message: err.message || err });
   }
 })
 
